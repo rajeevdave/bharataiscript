@@ -1,0 +1,194 @@
+// sentiment_pipeline.bai
+// Enterprise sentiment analysis with confidence-based human-in-loop routing
+// Demonstrates: schemas, agents, ai blocks, manav_anumodan, control flow
+//
+// Run: bharat run examples/sentiment_pipeline.bai
+
+// ── Schema Declarations ────────────────────────────────────────────────────
+
+schema BhaavanaVishleshan {
+    vishay:        Vakya,
+    bhaavana:      Vakya  in ["sakaratmak", "nakaratmak", "tatsthra"],
+    vishwas_star:  Dasha  in 0.0..1.0,
+    mukhya_bindu:  Suchi<Vakya>  min_length 1  max_length 5,
+    kaarvaahi:     Vakya  in ["archive", "review", "escalate", "urgent"]
+}
+
+schema ProcessingReport {
+    kul_items:    Sankhya,
+    safal:        Sankhya,
+    asafal:       Sankhya,
+    manav_review: Sankhya
+}
+
+// ── Agent Declaration ──────────────────────────────────────────────────────
+
+agent SentimentAgent {
+    rol:        "Expert Sentiment Analysis Specialist"
+    goal:       "Accurately classify customer feedback with confidence scores"
+    model:      "claude-sonnet-4"
+    schema_out: BhaavanaVishleshan
+
+    capabilities: [
+        summarize,
+        classify
+    ]
+}
+
+// ── Main Pipeline ──────────────────────────────────────────────────────────
+
+kaam processFeedback(feedback_text: Vakya) -> BhaavanaVishleshan {
+    ai vishleshan_karo {
+        model:      "claude-sonnet-4"
+        provider:   anthropic
+        max_tokens: 512
+        temperature: 0.2
+
+        system: """
+            Aap ek expert sentiment analyst hain.
+            Hamesha valid JSON output dein jo schema ke anusaar ho.
+            Confidence score 0.0 se 1.0 ke beech hona chahiye.
+        """
+
+        prompt: """
+            Neeche diye customer feedback ka vishleshan karein:
+
+            "{feedback_text}"
+
+            Identify karein:
+            1. Overall bhaavana (sakaratmak/nakaratmak/tatsthra)
+            2. Vishwas level (0.0-1.0)
+            3. Mukhya bindu (key points)
+            4. Recommended kaarvaahi
+        """
+
+        schema:            BhaavanaVishleshan
+        retries:           3
+        inject_protection: sakht
+        cost_limit:        0.10
+        bind:              { feedback_text: feedback_text }
+    }
+
+    wapas vishleshan_karo()
+}
+
+kaam routeByConfidence(
+    vishleshan: BhaavanaVishleshan,
+    original_text: Vakya
+) {
+    vishwas = vishleshan["vishwas_star"]
+
+    log.info("Vishwas star: " + vishwas)
+    log.info("Bhaavana: " + vishleshan["bhaavana"])
+
+    // High confidence — auto-process
+    yadi (vishwas >= 0.85) {
+        log.info("High confidence — auto processing")
+        log.audit("auto_processed: bhaavana=" + vishleshan["bhaavana"])
+
+        milaan vishleshan["bhaavana"] {
+            "nakaratmak" => {
+                log.warn("Negative sentiment detected — alerting team")
+            }
+            "sakaratmak" => {
+                log.info("Positive feedback — archiving")
+            }
+            _ => {
+                log.info("Neutral feedback recorded")
+            }
+        }
+
+    // Medium confidence — route to human
+    } warna yadi (vishwas >= 0.6) {
+        log.info("Medium confidence — routing to human review")
+
+        manav_anumodan sentiment_check {
+            message: "Sentiment analysis needs human verification"
+            data: {
+                vishleshan:    vishleshan,
+                original_text: original_text,
+                confidence:    vishwas
+            }
+            channel:     console("review-queue")
+            samay_seema: 30s
+            urgency:     "madhyam"
+
+            anumodat {
+                log.info("Human approved the classification")
+                log.audit("human_approved: " + vishleshan["bhaavana"])
+            }
+            asveekar {
+                log.warn("Human rejected — flagging for re-analysis")
+                log.audit("human_rejected")
+            }
+            samay_samaapt {
+                log.warn("Approval timed out — escalating")
+                log.audit("approval_timeout")
+            }
+        }
+
+    // Low confidence — escalate immediately
+    } warna {
+        log.warn("Low confidence (" + vishwas + ") — escalating to expert review")
+
+        manav_anumodan uccha_escalation {
+            message: "LOW CONFIDENCE: Manual expert review required"
+            data: {
+                vishleshan:    vishleshan,
+                original_text: original_text
+            }
+            channel:     console("expert-queue")
+            samay_seema: 15s
+            urgency:     "uccha"
+
+            anumodat {
+                log.info("Expert reviewed and approved")
+            }
+            asveekar {
+                log.error("Expert rejected classification — manual override needed")
+            }
+            samay_samaapt {
+                log.error("Expert review timed out")
+            }
+        }
+    }
+}
+
+kaam mukhya() {
+    log.info("=== Sentiment Analysis Pipeline shuru ho raha hai ===")
+
+    // Sample feedback items
+    feedback_items = [
+        "Yeh product bahut accha hai! Maine kai saare customers ko recommend kiya hai.",
+        "Service terrible thi. 3 ghante wait kiya aur koi help nahi mili. Bilkul bakwaas!",
+        "Product theek hai. Na bahut accha na bahut bura. Average experience."
+    ]
+
+    safal_count = 0
+    asafal_count = 0
+
+    pratyek feedback mein feedback_items {
+        log.info("\n--- New Feedback Processing ---")
+        log.info("Input: " + feedback)
+
+        sambhaal {
+            vishleshan = karo processFeedback(feedback)
+            karo routeByConfidence(vishleshan, feedback)
+            safal_count = safal_count + 1
+        } pakad InferenceFailedError kya e {
+            log.error("AI inference failed: " + e)
+            asafal_count = asafal_count + 1
+        } pakad SchemaValidationFailedError kya e {
+            log.error("Schema validation failed: " + e)
+            asafal_count = asafal_count + 1
+        }
+    }
+
+    // Summary
+    kul = safal_count + asafal_count
+    log.info("\n=== Pipeline Summary ===")
+    log.info("Total processed: " + kul)
+    log.info("Safal: " + safal_count)
+    log.info("Asafal: " + asafal_count)
+    log.audit("pipeline_complete: total=" + kul)
+}

@@ -1,0 +1,22 @@
+#!/usr/bin/env python3
+"""
+bharat — BharatAI Script CLI runner.
+
+Usage:
+    bharat run   script.bai          # Execute
+    bharat check script.bai          # Type-check only
+    bharat ast   script.bai          # Print AST
+    bharat tokens script.bai         # Print token stream
+    bharat run   script.bai --verbose
+    bharat run   script.bai --real   # Use real Anthropic API
+"""
+import sys
+import os
+
+# Allow running from the project root without installing
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from bharatai.cli import main
+
+if __name__ == "__main__":
+    main()

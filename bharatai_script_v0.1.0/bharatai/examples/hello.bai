@@ -1,0 +1,57 @@
+// hello.bai — BharatAI Script: Hello World + Basic AI Inference
+// Run: bharat run examples/hello.bai
+
+schema Parichay {
+    naam:    Vakya,
+    sandesh: Vakya,
+    bhasha:  Vakya  in ["Hindi", "English", "Mixed"]
+}
+
+kaam mukhya() {
+    log.info("BharatAI Script mein aapka swagat hai!")
+
+    // Basic variable assignment
+    naam = "Arjun"
+    anka = 42
+    sach_hai = sach
+
+    log.info("Naam: " + naam)
+    log.info("Anka: " + anka)
+
+    // Simple AI inference
+    ai parichay_banao {
+        model:      "claude-haiku-4"
+        provider:   anthropic
+        max_tokens: 256
+        temperature: 0.5
+
+        system: "Aap ek friendly AI assistant hain jo JSON responses dete hain."
+
+        prompt: """
+            Ek parichay banao ek vyakti ke liye jiska naam hai: Arjun
+            Ek warm welcome message Hindi mein likhein.
+        """
+
+        schema:  Parichay
+        retries: 2
+        inject_protection: madhyam
+    }
+
+    result = karo parichay_banao()
+    log.info("Parichay tayaar: " + result["sandesh"])
+
+    // Control flow
+    yadi (anka > 40) {
+        log.info("Anka 40 se zyada hai!")
+    } warna {
+        log.info("Anka 40 ya kam hai.")
+    }
+
+    // Loop example
+    suchi = ["Hindi", "English", "Mixed"]
+    pratyek bhasha mein suchi {
+        log.info("Supported bhasha: " + bhasha)
+    }
+
+    wapas result
+}

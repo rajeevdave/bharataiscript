@@ -1,0 +1,170 @@
+// research_workflow.bai
+// Multi-agent research pipeline demonstrating agent composition,
+// parallel execution, and schema-driven outputs
+//
+// Run: bharat run examples/research_workflow.bai
+
+// ── Schemas ────────────────────────────────────────────────────────────────
+
+schema ShodhaResult {
+    vishay:       Vakya,
+    saar:         Vakya       max_length 500,
+    mukhya_bindu: Suchi<Vakya>  min_length 2  max_length 8,
+    srot:         Suchi<Vakya>,
+    vishwas:      Dasha       in 0.0..1.0
+}
+
+schema CompetitorAnalysis {
+    company_naam:  Vakya,
+    taakat:        Suchi<Vakya>  min_length 1,
+    kamzori:       Suchi<Vakya>  min_length 1,
+    market_share:  Dasha         in 0.0..1.0,
+    threat_level:  Vakya         in ["low", "medium", "high", "critical"]
+}
+
+schema MarketReport {
+    bazar_naam:    Vakya,
+    kul_akar:      Vakya,
+    vriddhi_dar:   Dasha  in 0.0..0.5,
+    mukhya_players: Suchi<Vakya>,
+    sifaarish:     Vakya
+}
+
+// ── Agent Definitions ──────────────────────────────────────────────────────
+
+agent ResearchAgent {
+    rol:        "Senior Market Research Analyst"
+    goal:       "Gather comprehensive market intelligence from multiple angles"
+    model:      "claude-sonnet-4"
+    schema_out: ShodhaResult
+    capabilities: [summarize, analyze]
+}
+
+agent CompetitorAgent {
+    rol:        "Competitive Intelligence Specialist"
+    goal:       "Analyze competitor strengths, weaknesses, and market position"
+    model:      "claude-sonnet-4"
+    schema_out: CompetitorAnalysis
+    capabilities: [analyze, compare]
+}
+
+agent SynthesisAgent {
+    rol:        "Strategic Report Writer"
+    goal:       "Synthesize research into actionable executive briefings"
+    model:      "claude-opus-4"
+    schema_out: MarketReport
+    delegates:  [ResearchAgent, CompetitorAgent]
+    capabilities: [summarize, synthesize]
+}
+
+// ── Research Functions ─────────────────────────────────────────────────────
+
+kaam conductResearch(vishay: Vakya) -> ShodhaResult {
+    log.info("Research shuru: " + vishay)
+    result = karo ResearchAgent.chalao({
+        topic:  vishay,
+        depth:  "comprehensive",
+        format: "structured"
+    })
+    wapas result
+}
+
+kaam analyzeCompetitor(company: Vakya, bazar: Vakya) -> CompetitorAnalysis {
+    log.info("Competitor analysis: " + company)
+    result = karo CompetitorAgent.chalao({
+        company_name: company,
+        market:       bazar,
+        focus:        "strengths_weaknesses_opportunities"
+    })
+    wapas result
+}
+
+kaam generateReport(
+    research:    ShodhaResult,
+    competitors: Suchi<CompetitorAnalysis>,
+    bazar_naam:  Vakya
+) -> MarketReport {
+    log.info("Report generation shuru...")
+    result = karo SynthesisAgent.chalao({
+        research_data:   research,
+        competitor_data: competitors,
+        market:          bazar_naam
+    })
+    wapas result
+}
+
+// ── Main Workflow ──────────────────────────────────────────────────────────
+
+kaam mukhya() {
+    log.info("=== Multi-Agent Research Workflow ===")
+
+    target_market = "Indian Electric Vehicle Market 2026"
+    competitors_list = ["Tata Motors EV", "MG Motor India", "Hyundai India EV"]
+
+    // Phase 1: Primary research
+    log.info("\n[Phase 1] Primary Research...")
+    research = karo conductResearch(target_market)
+    log.info("Research complete. Confidence: " + research["vishwas"])
+    log.info("Key points found: " + research["mukhya_bindu"])
+
+    // Phase 2: Competitor analysis
+    log.info("\n[Phase 2] Competitor Analysis...")
+    competitor_results = []
+
+    pratyek company mein competitors_list {
+        sambhaal {
+            analysis = karo analyzeCompetitor(company, target_market)
+            competitor_results.jodo(analysis)
+            log.info("Analyzed: " + company +
+                     " | Threat: " + analysis["threat_level"])
+        } pakad Exception kya e {
+            log.warn("Competitor analysis failed for " + company + ": " + e)
+        }
+    }
+
+    // Phase 3: Synthesize into final report
+    log.info("\n[Phase 3] Report Synthesis...")
+    yadi (research["vishwas"] >= 0.7) {
+        final_report = karo generateReport(
+            research, competitor_results, target_market
+        )
+
+        // Display final report
+        log.info("\n=== FINAL MARKET REPORT ===")
+        log.info("Market: " + final_report["bazar_naam"])
+        log.info("Size: " + final_report["kul_akar"])
+        log.info("Growth Rate: " + final_report["vriddhi_dar"])
+        log.info("Recommendation: " + final_report["sifaarish"])
+
+        // Human approval for high-stakes reports
+        manav_anumodan report_final_approval {
+            message: "Market research report ready for publication"
+            data: {
+                report:     final_report,
+                confidence: research["vishwas"]
+            }
+            channel:     console("management-approvals")
+            samay_seema: 60s
+            urgency:     "uccha"
+
+            anumodat {
+                log.info("Report approved! Publishing to stakeholders.")
+                log.audit("report_published: " + target_market)
+            }
+            asveekar {
+                log.warn("Report rejected for revision.")
+                log.audit("report_rejected: needs_revision")
+            }
+            samay_samaapt {
+                log.info("No response — auto-archiving report.")
+                log.audit("report_auto_archived")
+            }
+        }
+
+    } warna {
+        log.warn("Research confidence too low (" + research["vishwas"] +
+                 ") — additional data gathering needed.")
+    }
+
+    log.info("\n=== Workflow Complete ===")
+}
